@@ -22,6 +22,8 @@ struct Settings {
   int audio_offset_ms = 0;
   // How visible the 3D backgrounds (the flight) are, in percent. 100 draws them as usual.
   int scene_opacity = 100;
+  // AUTO PLAY (port option): the machine steps every row, all of them Perfect.
+  bool auto_play = false;
   // The machine's EEPROM: mode, difficulty, stage break, help, demo sound, coins.
   std::optional<std::array<int, 6>> machine;
 };

@@ -729,6 +729,7 @@ GameExit GameApp::run() {
   apply_machine_settings();
   piu_set_wide(settings_.wide ? 1 : 0);
   piu_set_scene_opacity(settings_.scene_opacity);
+  piu_set_auto_play(settings_.auto_play ? 1 : 0);
   piu_set_audio_offset(settings_.audio_offset_ms);
 
   if (!start_attract()) return fail("The extraction is incomplete. Choose the CHD again.");

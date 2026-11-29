@@ -636,9 +636,40 @@ void Game::autoplay_rows(double now) {
   }
 }
 
+void Game::auto_perfect_rows(double now) {
+  // AUTO PLAY (port): like the demo's autoplay_rows, but on the row's own time (the arrow
+  // on the receptors, y = 35) and always a Perfect. In Battle the rows of the attack phase
+  // stay as the chart has them and go to the rival a block later, as if they were stepped.
+  if (battle_) update_battle_phase();
+  for (Row& row : rows_) {
+    for (int lane = 0; lane < 2; ++lane) {
+      const auto s = static_cast<std::size_t>(lane);
+      const std::uint16_t mask = row.chart.mask[s];
+      if (mask == 0 || row.judged[s] != Judgment::kNone) continue;
+      const int y = logic_y(row.chart.time, now, s);
+      if (y <= -64 || y > static_cast<int>(kHitY)) continue;
+      if (battle_ && battle_phase_ == 0) continue;
+      if (battle_ && battle_phase_ == 1) {
+        const auto target_index = static_cast<std::size_t>(row.chart.index + battle_block_rows_);
+        if (target_index < rows_.size()) {
+          Row& target = rows_[target_index];
+          target.chart.mask[1 - s] = mask;
+          target.armed[1 - s] = true;
+        }
+      }
+      row.judged[s] = Judgment::kPerfect;
+      award(lane, Judgment::kPerfect, mask);
+    }
+  }
+}
+
 void Game::update_rows(double now) {
   if (options_.demo) {
     autoplay_rows(now);
+    return;
+  }
+  if (options_.auto_play) {
+    auto_perfect_rows(now);
     return;
   }
   if (battle_) update_battle_phase();

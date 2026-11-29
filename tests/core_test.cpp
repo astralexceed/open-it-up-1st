@@ -181,6 +181,23 @@ void test_sprite_and_asset_names() {
   check(assets.texture("a") == nullptr, "textura faltante");
 }
 
+void test_auto_play() {
+  // AUTO PLAY (port option): each row stepped when it reaches the receptors (y = 35),
+  // always a Perfect; the player's own steps judge nothing.
+  piu::GameOptions options;
+  options.auto_play = true;
+  piu::Game game(chart_with_rows({{1.0, 1}, {2.0, 4}, {3.0, 0x11}}), piu::Bga{}, piu::Bga{}, arrow_assets(), options);
+  std::int64_t tick = 0;
+  tap(game, tick, 0, tick_for_y(1.0, 41));
+  run_until(game, tick, tick_for_y(1.0, 37) + 1);
+  check(game.stats(0).last == piu::Judgment::kNone, "AUTO PLAY: nada antes de llegar a los receptores");
+  run_until(game, tick, tick_for_y(1.0, 35) + 1);
+  check(game.stats(0).last == piu::Judgment::kPerfect, "AUTO PLAY: Perfect en el tiempo de la fila");
+  run_until(game, tick, tick_for_y(3.0, 8));
+  check(game.stats(0).tally[0] == 3 && game.stats(0).tally[3] == 0 && game.stats(0).tally[4] == 0,
+        "AUTO PLAY: todas las filas en Perfect");
+}
+
 void test_each_judgment_band() {
   struct Case {
     int y;
@@ -1700,6 +1717,7 @@ void test_bga_and_chart_json() {
 }
 
 int main() {
+  test_auto_play();
   test_clock_has_no_drift();
   test_clock_skips_suspended_time();
   test_clock_follows_audio();

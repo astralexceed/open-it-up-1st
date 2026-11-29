@@ -42,6 +42,7 @@ NSDictionary<NSString*, NSDictionary<NSString*, NSString*>*>* Texts() {
       @"displayWindowed" : @"Windowed",
       @"displayFullscreen" : @"Fullscreen",
       @"sceneOpacity" : @"3D flight opacity",
+      @"autoPlay" : @"AUTO PLAY (every arrow PERFECT)",
       @"mapControls" : @"Map controls",
       @"calibrateAudio" : @"Calibrate audio",
       @"launch" : @"Launch game",
@@ -83,6 +84,7 @@ NSDictionary<NSString*, NSDictionary<NSString*, NSString*>*>* Texts() {
       @"displayWindowed" : @"Ventana",
       @"displayFullscreen" : @"Pantalla completa",
       @"sceneOpacity" : @"Opacidad del vuelo 3D",
+      @"autoPlay" : @"AUTO PLAY (todas las flechas en PERFECT)",
       @"mapControls" : @"Mapear controles",
       @"calibrateAudio" : @"Calibrar audio",
       @"launch" : @"Lanzar juego",
@@ -134,6 +136,7 @@ NSColor* Warning() { return [NSColor colorWithSRGBRed:1.0 green:0x8a / 255.0 blu
   NSPopUpButton* _display;
   NSTextField* _opacityLabel;
   NSSlider* _opacity;
+  NSButton* _autoPlay;
   piu::desktop::Settings _settings;
   piu::desktop::LibraryState _state;
   BOOL _busy;
@@ -270,6 +273,9 @@ NSColor* Warning() { return [NSColor colorWithSRGBRed:1.0 green:0x8a / 255.0 blu
   _opacityLabel = [self labelForKey:nil size:12 bold:NO];
   _opacityLabel.textColor = NSColor.secondaryLabelColor;
   _opacity = [self addSliderWithAction:@selector(opacityChanged:)];
+  _autoPlay = [NSButton checkboxWithTitle:@"" target:self action:@selector(settingChanged:)];
+  [_stack addArrangedSubview:_autoPlay];
+  [_autoPlay.widthAnchor constraintEqualToConstant:_width].active = YES;
   _mapKeys = [self addButtonWithAction:@selector(mapKeys:)];
   _calibrate = [self addButtonWithAction:@selector(calibrate:)];
 
@@ -333,6 +339,8 @@ NSColor* Warning() { return [NSColor colorWithSRGBRed:1.0 green:0x8a / 255.0 blu
   [self fillPopup:_display keys:@[ @"displayWindowed", @"displayFullscreen" ] selected:_settings.fullscreen ? 1 : 0];
   _opacity.integerValue = _settings.scene_opacity;
   [self renderOpacity];
+  _autoPlay.title = [self text:@"autoPlay"];
+  _autoPlay.state = _settings.auto_play ? NSControlStateValueOn : NSControlStateValueOff;
   [self renderControls];
   [self renderStatus];
 }
@@ -385,6 +393,7 @@ NSColor* Warning() { return [NSColor colorWithSRGBRed:1.0 green:0x8a / 255.0 blu
 - (void)storeChoices {
   _settings.wide = _aspect.indexOfSelectedItem == 1;
   _settings.fullscreen = _display.indexOfSelectedItem == 1;
+  _settings.auto_play = _autoPlay.state == NSControlStateValueOn;
   piu::desktop::save_settings(_settings);
 }
 

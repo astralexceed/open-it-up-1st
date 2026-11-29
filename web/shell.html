@@ -41,6 +41,8 @@
   h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
   progress { width: 100%; height: 8px; accent-color: var(--yellow); }
   input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--yellow); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--yellow); }
   input[type=range]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   progress[hidden] { display: none; }
   .note { margin: 0; color: var(--soft); font-size: 12px; }
@@ -92,6 +94,7 @@
       <label class="field"><span><span data-i18n="sceneOpacity"></span>: <output id="opacityValue">100%</output></span>
         <input id="opacity" type="range" min="0" max="100" step="5" value="100">
       </label>
+      <label class="check"><input id="autoPlay" type="checkbox"> <span data-i18n="autoPlay"></span></label>
       <button id="mapKeys" type="button" data-i18n="mapControls"></button>
       <button id="calibrate" type="button" data-i18n="calibrateAudio"></button>
     </section>
@@ -133,6 +136,7 @@
   const ASPECT_KEY = "open-it-up-aspect";
   const DISPLAY_KEY = "open-it-up-display";
   const OPACITY_KEY = "open-it-up-scene-opacity";
+  const AUTO_PLAY_KEY = "open-it-up-auto-play";
   const KEYS_KEY = "open-it-up-keys";
   const AUDIO_OFFSET_KEY = "open-it-up-audio-offset";
 
@@ -162,6 +166,7 @@
       displayWindowed: "Windowed",
       displayFullscreen: "Fullscreen",
       sceneOpacity: "3D flight opacity",
+      autoPlay: "AUTO PLAY (every arrow PERFECT)",
       mapControls: "Map controls",
       calibrateAudio: "Calibrate audio",
       launch: "Launch game",
@@ -207,6 +212,7 @@
       displayWindowed: "Ventana",
       displayFullscreen: "Pantalla completa",
       sceneOpacity: "Opacidad del vuelo 3D",
+      autoPlay: "AUTO PLAY (todas las flechas en PERFECT)",
       mapControls: "Mapear controles",
       calibrateAudio: "Calibrar audio",
       launch: "Lanzar juego",
@@ -809,6 +815,14 @@
     applyOpacity(percent);
   }
 
+  // AUTO PLAY (port option): the machine steps every arrow, all of them Perfect.
+  function restoreAutoPlay() {
+    let on = false;
+    try { on = localStorage.getItem(AUTO_PLAY_KEY) === "1"; } catch { /* Off it is. */ }
+    $("autoPlay").checked = on;
+    Module._piu_set_auto_play(on ? 1 : 0);
+  }
+
   function restoreDisplay() {
     let display = "windowed";
     try { if (localStorage.getItem(DISPLAY_KEY) === "fullscreen") display = "fullscreen"; } catch { /* Windowed it is. */ }
@@ -837,6 +851,7 @@
     restoreAspect();
     restoreDisplay();
     restoreOpacity();
+    restoreAutoPlay();
     restoreKeys();
     restoreAudioOffset();
     $("mapKeys").addEventListener("click", openKeyMap);
@@ -863,6 +878,10 @@
     $("run").addEventListener("click", () => { enterChosenDisplay(); audioContext.resume(); startAttract(); });
     $("display").addEventListener("change", event => {
       try { localStorage.setItem(DISPLAY_KEY, event.target.value); } catch { /* Lasts until the page closes. */ }
+    });
+    $("autoPlay").addEventListener("change", event => {
+      Module._piu_set_auto_play(event.target.checked ? 1 : 0);
+      try { localStorage.setItem(AUTO_PLAY_KEY, event.target.checked ? "1" : "0"); } catch { /* Lasts until the page closes. */ }
     });
     $("opacity").addEventListener("input", event => {
       const percent = Number(event.target.value);
