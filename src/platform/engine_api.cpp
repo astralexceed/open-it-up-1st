@@ -39,6 +39,8 @@ struct Engine {
   piu::FixedClock calibration_clock;
   bool calibration_clock_running = false;
   int audio_offset_ms = 0;
+  // The launcher's AUTO PLAY (port option): every row a Perfect, not in the demo.
+  bool auto_play = false;
   int flight_counter = 0;
   piu::Texture key_map_atlas;
   std::string key_map_text;
@@ -174,6 +176,7 @@ PIU_EXPORT int piu_begin(int p1_word, int p2_word, int margin, int double_play, 
   options.stage_break = engine->settings.stage_break;
   options.coins = &engine->coins;
   options.demo = demo != 0;
+  options.auto_play = engine->auto_play && demo == 0;
   options.right_side_only = right_only != 0;
   piu::Game game(std::move(*engine->chart), *engine->bga, engine->gameview, engine->assets, options);
   engine->chart.reset();
@@ -533,6 +536,7 @@ PIU_EXPORT int piu_select_cd_offset() { return engine->stage_config->cd_offset; 
 PIU_EXPORT void piu_select_end() { engine->select.reset(); }
 
 PIU_EXPORT void piu_set_wide(int wide) { engine->renderer.set_wide(wide != 0); }
+PIU_EXPORT void piu_set_auto_play(int on) { engine->auto_play = on != 0; }
 PIU_EXPORT void piu_set_scene_opacity(int percent) { engine->renderer.set_scene_opacity(static_cast<float>(percent) / 100.0f); }
 // Next sound effect as sound | channel << 8 | loop << 16, or -1 when there are no more.
 PIU_EXPORT int piu_next_sound() {

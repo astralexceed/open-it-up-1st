@@ -96,6 +96,8 @@ PIU_EXPORT void piu_select_end();
 PIU_EXPORT void piu_set_wide(int wide);
 // How visible the 3D backgrounds are, from 0 to 100 percent.
 PIU_EXPORT void piu_set_scene_opacity(int percent);
+// 1: AUTO PLAY (port option): the machine steps every row on its time, always a Perfect.
+PIU_EXPORT void piu_set_auto_play(int on);
 PIU_EXPORT int piu_next_sound();
 PIU_EXPORT int piu_chart_margin(const char* name);
 PIU_EXPORT int piu_take_audio_stop();

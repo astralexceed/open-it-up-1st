@@ -70,6 +70,10 @@ struct GameOptions {
   bool demo = false;
   // Player 2 alone plays a single chart on the right pad.
   bool right_side_only = false;
+  // AUTO PLAY (port option, not part of the original game): the machine steps every row
+  // the moment it reaches the receptors, always a Perfect. The player's own steps still
+  // light the receptors but judge nothing.
+  bool auto_play = false;
 };
 
 // Values match the end-of-song states of the original game.
@@ -174,6 +178,7 @@ class Game {
   void run_frame();
   void update_rows(double now);
   void autoplay_rows(double now);
+  void auto_perfect_rows(double now);
   void judge(Row& row, int lane, int y);
   void prepare_battle();
   void update_battle_phase();

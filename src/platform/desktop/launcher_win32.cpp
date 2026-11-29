@@ -29,7 +29,7 @@ constexpr COLORREF kSoft = RGB(0xa7, 0xa1, 0xc4);
 constexpr COLORREF kSky = RGB(0x87, 0xce, 0xeb);
 constexpr COLORREF kWarn = RGB(0xff, 0x8a, 0x5c);
 
-enum Control { kChooseChd = 101, kAddSounds, kLaunch, kAspect, kLanguage, kDisplay, kMapKeys, kCalibrate, kOpacity };
+enum Control { kChooseChd = 101, kAddSounds, kLaunch, kAspect, kLanguage, kDisplay, kMapKeys, kCalibrate, kOpacity, kAutoPlay };
 
 struct Text {
   const char* key;
@@ -58,6 +58,7 @@ const Text kTexts[] = {
     {"displayWindowed", "Windowed", "Ventana"},
     {"displayFullscreen", "Fullscreen", "Pantalla completa"},
     {"sceneOpacity", "3D flight opacity", "Opacidad del vuelo 3D"},
+    {"autoPlay", "AUTO PLAY (every arrow PERFECT)", "AUTO PLAY (todas las flechas en PERFECT)"},
     {"mapControls", "Map controls", "Mapear controles"},
     {"calibrateAudio", "Calibrate audio", "Calibrar audio"},
     {"launch", "Launch game", "Lanzar juego"},
@@ -89,7 +90,7 @@ std::wstring wide(const std::string& text) {
 }
 
 struct Item {
-  enum class Kind { kTitle, kLabel, kSeparator, kButton, kCombo, kProgress, kSlider };
+  enum class Kind { kTitle, kLabel, kSeparator, kButton, kCombo, kProgress, kSlider, kCheck };
   HWND hwnd;
   Kind kind;
   HFONT font;
@@ -169,6 +170,7 @@ class Launcher {
   HWND display_ = nullptr;
   HWND opacity_label_ = nullptr;
   HWND opacity_ = nullptr;
+  HWND auto_play_ = nullptr;
   Settings settings_;
   LibraryState state_;
   bool busy_ = false;
@@ -243,6 +245,7 @@ void Launcher::build() {
   SendMessageW(opacity_, TBM_SETTICFREQ, 10, 0);
   SendMessageW(opacity_, TBM_SETLINESIZE, 0, 5);
   SendMessageW(opacity_, TBM_SETPAGESIZE, 0, 10);
+  auto_play_ = add(L"BUTTON", BS_AUTOCHECKBOX | WS_TABSTOP, Item::Kind::kCheck, body_, kAutoPlay);
   map_keys_ = add(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, Item::Kind::kButton, body_, kMapKeys);
   calibrate_ = add(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, Item::Kind::kButton, body_, kCalibrate);
   add_separator();
@@ -275,6 +278,7 @@ void Launcher::layout() {
         break;
       case Item::Kind::kProgress: height = scaled(12); break;
       case Item::Kind::kSlider: height = scaled(30); break;
+      case Item::Kind::kCheck: height = scaled(24); break;
       case Item::Kind::kButton: break;
       case Item::Kind::kLabel: {
         wchar_t buffer[512];
@@ -355,6 +359,8 @@ void Launcher::render_texts() {
   fill_combo(display_, "displayWindowed", "displayFullscreen", settings_.fullscreen ? 1 : 0);
   SendMessageW(opacity_, TBM_SETPOS, TRUE, settings_.scene_opacity);
   render_opacity();
+  SetWindowTextW(auto_play_, wide(text("autoPlay")).c_str());
+  SendMessageW(auto_play_, BM_SETCHECK, settings_.auto_play ? BST_CHECKED : BST_UNCHECKED, 0);
   render_controls();
   render_status();
 }
@@ -371,6 +377,7 @@ void Launcher::store_choices() {
   settings_.wide = SendMessageW(aspect_, CB_GETCURSEL, 0, 0) == 1;
   settings_.fullscreen = SendMessageW(display_, CB_GETCURSEL, 0, 0) == 1;
   settings_.scene_opacity = static_cast<int>(SendMessageW(opacity_, TBM_GETPOS, 0, 0));
+  settings_.auto_play = SendMessageW(auto_play_, BM_GETCHECK, 0, 0) == BST_CHECKED;
   save_settings(settings_);
 }
 
@@ -452,6 +459,8 @@ LRESULT Launcher::handle(HWND window, UINT message, WPARAM wparam, LPARAM lparam
         } else {
           store_choices();
         }
+      } else if (id == kAutoPlay && HIWORD(wparam) == BN_CLICKED) {
+        store_choices();
       } else if (id == kChooseChd) {
         start_job(false, L"CHD (*.chd)\0*.chd\0");
       } else if (id == kAddSounds) {

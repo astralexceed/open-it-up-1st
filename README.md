@@ -67,7 +67,7 @@ Extracted files take about 700 MB. On the web, clearing the site's data means ex
 ## How to play
 
 1. In the launcher, choose the game's CHD (any file name) and, if you have it, `piu10.u9`. You only do this once.
-2. Adjust the aspect ratio, language and display mode, then press **Launch game**. Launching is like turning the machine on: it starts with no credits.
+2. Adjust the aspect ratio, language and display mode (and [AUTO PLAY](#auto-play) if you play without a dance pad), then press **Launch game**. Launching is like turning the machine on: it starts with no credits.
 3. Insert coins. By default, 5 coins are 1 credit, and each player pays one credit.
 4. Step on the **center** of your pad on the title screen.
 5. On the selection screens, step on a corner to choose and on **the same corner again** to confirm. You have 20 seconds.
@@ -107,6 +107,12 @@ If the music feels out of step with the arrows, open **Additional settings > Cal
 ### 3D flight opacity
 
 If the 3D flight background distracts you from the arrows, lower **3D flight opacity** in **Additional settings**. 100% draws it as usual and 0% leaves it black. It only changes how it looks, not the game.
+
+### AUTO PLAY
+
+To follow the songs without a dance pad, turn on **AUTO PLAY (every arrow PERFECT)** in **Additional settings**. The machine steps every arrow as it reaches the receptors and every row is a Perfect; your own steps still light the receptors but do not count. It works in every mode, with one or two players. In Battle, during the attack the machine steps the chart's own arrows, and those reach your rival as usual.
+
+Songs played with AUTO PLAY count like any other: the score and the grade show them. It is saved with the other settings, so remember to turn it off when you want to play for real. It is not part of the original game and does not change the demo.
 
 ### Life and grades
 
