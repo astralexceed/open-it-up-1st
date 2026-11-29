@@ -74,6 +74,10 @@ struct GameOptions {
   // the moment it reaches the receptors, always a Perfect. The player's own steps still
   // light the receptors but judge nothing.
   bool auto_play = false;
+  // Anti screen burn (port option, not part of the original game): the life bar fill and
+  // DEMO PLAY, drawn by the original on every other frame, stay on screen with the average
+  // of the two frames instead of flickering at 30 Hz, which can mark some screens.
+  bool steady_hud = false;
 };
 
 // Values match the end-of-song states of the original game.

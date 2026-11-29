@@ -95,6 +95,7 @@
         <input id="opacity" type="range" min="0" max="100" step="5" value="100">
       </label>
       <label class="check"><input id="autoPlay" type="checkbox"> <span data-i18n="autoPlay"></span></label>
+      <label class="check"><input id="steadyHud" type="checkbox"> <span data-i18n="steadyHud"></span></label>
       <button id="mapKeys" type="button" data-i18n="mapControls"></button>
       <button id="calibrate" type="button" data-i18n="calibrateAudio"></button>
     </section>
@@ -137,6 +138,7 @@
   const DISPLAY_KEY = "open-it-up-display";
   const OPACITY_KEY = "open-it-up-scene-opacity";
   const AUTO_PLAY_KEY = "open-it-up-auto-play";
+  const STEADY_HUD_KEY = "open-it-up-steady-hud";
   const KEYS_KEY = "open-it-up-keys";
   const AUDIO_OFFSET_KEY = "open-it-up-audio-offset";
 
@@ -167,6 +169,7 @@
       displayFullscreen: "Fullscreen",
       sceneOpacity: "3D flight opacity",
       autoPlay: "AUTO PLAY (every arrow PERFECT)",
+      steadyHud: "Anti screen burn (no flicker)",
       mapControls: "Map controls",
       calibrateAudio: "Calibrate audio",
       launch: "Launch game",
@@ -213,6 +216,7 @@
       displayFullscreen: "Pantalla completa",
       sceneOpacity: "Opacidad del vuelo 3D",
       autoPlay: "AUTO PLAY (todas las flechas en PERFECT)",
+      steadyHud: "Anti quemado de pantalla (sin parpadeo)",
       mapControls: "Mapear controles",
       calibrateAudio: "Calibrar audio",
       launch: "Lanzar juego",
@@ -823,6 +827,14 @@
     Module._piu_set_auto_play(on ? 1 : 0);
   }
 
+  // Anti screen burn (port option): the life bar and DEMO PLAY do not flicker.
+  function restoreSteadyHud() {
+    let on = false;
+    try { on = localStorage.getItem(STEADY_HUD_KEY) === "1"; } catch { /* Off it is. */ }
+    $("steadyHud").checked = on;
+    Module._piu_set_steady_hud(on ? 1 : 0);
+  }
+
   function restoreDisplay() {
     let display = "windowed";
     try { if (localStorage.getItem(DISPLAY_KEY) === "fullscreen") display = "fullscreen"; } catch { /* Windowed it is. */ }
@@ -852,6 +864,7 @@
     restoreDisplay();
     restoreOpacity();
     restoreAutoPlay();
+    restoreSteadyHud();
     restoreKeys();
     restoreAudioOffset();
     $("mapKeys").addEventListener("click", openKeyMap);
@@ -878,6 +891,10 @@
     $("run").addEventListener("click", () => { enterChosenDisplay(); audioContext.resume(); startAttract(); });
     $("display").addEventListener("change", event => {
       try { localStorage.setItem(DISPLAY_KEY, event.target.value); } catch { /* Lasts until the page closes. */ }
+    });
+    $("steadyHud").addEventListener("change", event => {
+      Module._piu_set_steady_hud(event.target.checked ? 1 : 0);
+      try { localStorage.setItem(STEADY_HUD_KEY, event.target.checked ? "1" : "0"); } catch { /* Lasts until the page closes. */ }
     });
     $("autoPlay").addEventListener("change", event => {
       Module._piu_set_auto_play(event.target.checked ? 1 : 0);

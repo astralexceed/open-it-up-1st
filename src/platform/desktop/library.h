@@ -24,6 +24,8 @@ struct Settings {
   int scene_opacity = 100;
   // AUTO PLAY (port option): the machine steps every row, all of them Perfect.
   bool auto_play = false;
+  // Anti screen burn (port option): the life bar and DEMO PLAY do not flicker.
+  bool steady_hud = false;
   // The machine's EEPROM: mode, difficulty, stage break, help, demo sound, coins.
   std::optional<std::array<int, 6>> machine;
 };
