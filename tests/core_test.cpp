@@ -432,6 +432,23 @@ void test_grades() {
     }
     check(game.grade(0) == c.expected, "letra de calificación");
   }
+  // 41ee0 leaves the last row with steps out of the count: 4 Perfect and 1 Bad in 5 rows
+  // is (8 - 1) x 100 / (2 x 4) = 87, an A (with the 5 rows it would be 70, a B).
+  {
+    piu::Chart chart;
+    chart.row_seconds = 0.25;
+    for (int i = 0; i < 5; ++i) {
+      piu::ChartRow row;
+      row.index = i;
+      row.time = 1.0 + i;
+      row.mask = {1, 0};
+      chart.rows.push_back(row);
+    }
+    piu::Game game(std::move(chart), piu::Bga{}, piu::Bga{}, arrow_assets(), options_none());
+    std::int64_t tick = 0;
+    for (int i = 0; i < 5; ++i) tap(game, tick, 0, tick_for_y(1.0 + i, i < 4 ? 33 : 21));
+    check(game.grade(0) == 'A', "la última fila no cuenta para la letra");
+  }
 }
 
 void test_finishes_after_ending() {

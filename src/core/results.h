@@ -30,6 +30,9 @@ class ResultsScreen {
 
   // A player pressed the center panel: skips the count-up, as in the original.
   void press_center(int player);
+  // 47198 reads whether the center is held (0x2ab0b0), not a new press: a center still
+  // held when the screen opens skips the count too.
+  void set_center_held(int player, bool held);
   // Advances one 240 Hz step; the screen updates every 4 steps.
   void step();
   void draw(DrawList& out) const;
@@ -65,6 +68,7 @@ class ResultsScreen {
   // The frame of the count at which it stopped; the hold keeps showing that image.
   int count_end_frame_ = 0;
   bool skip_ = false;
+  std::array<bool, 2> center_held_{};
   bool game_over_ = false;
   float screen_brightness_ = 1.0f;
   float fade_ = 1.0f;
