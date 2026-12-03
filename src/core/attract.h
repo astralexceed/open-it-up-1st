@@ -76,6 +76,8 @@ class AttractLoop {
   int intro_frame_ = 0;
 
   int title_time_ = 0;
+
+  int shown_title_time_ = 0;  // 3d544 draws the clip before it moves it on.
   float title_fade_ = 1.0f;
   float title_brightness_ = 1.0f;
   bool title_fading_ = false;

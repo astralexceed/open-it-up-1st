@@ -205,11 +205,23 @@ Game::Game(Chart chart, const Bga& bga, const Bga& gameview, const Assets& asset
     }
     rows_.push_back({row, {}});
     for (std::size_t lane = 0; lane < 2; ++lane) {
-      if (row.mask[lane] != 0) {
-        uses_lane_[lane] = true;
-        ++lane_rows_[lane];
-      }
+      if (row.mask[lane] != 0) uses_lane_[lane] = true;
     }
+  }
+  // 41ee0, when the chart loads: rows with steps on each side and anywhere, from row 0 up
+  // to the last row with steps, which is left out. The letter, the end of the song and the
+  // danger grace row use these counts.
+  int last_with_steps = -1;
+  for (const Row& row : rows_) {
+    if ((row.chart.mask[0] | row.chart.mask[1]) != 0) last_with_steps = std::max(last_with_steps, row.chart.index);
+  }
+  int counted_rows = 0;
+  for (const Row& row : rows_) {
+    if (row.chart.index >= last_with_steps) continue;
+    for (std::size_t lane = 0; lane < 2; ++lane) {
+      if (row.chart.mask[lane] != 0) ++lane_rows_[lane];
+    }
+    if ((row.chart.mask[0] | row.chart.mask[1]) != 0) ++counted_rows;
   }
 
   if (battle_) prepare_battle();
@@ -235,9 +247,7 @@ Game::Game(Chart chart, const Bga& bga, const Bga& gameview, const Assets& asset
   }
   // Danger is allowed after this many rows, by machine difficulty.
   // Rows with a step on any side: with two players it is not just the longer side.
-  const auto total_rows = static_cast<int>(std::count_if(rows_.begin(), rows_.end(), [](const Row& row) {
-    return row.chart.mask[0] != 0 || row.chart.mask[1] != 0;
-  }));
+  const int total_rows = counted_rows;
   grace_rows_ = options_.machine_difficulty == 0 ? total_rows * 3 / 5
                 : options_.machine_difficulty == 1 ? total_rows / 2
                                                    : 0;

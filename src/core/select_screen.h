@@ -100,8 +100,13 @@ class SelectScreen {
   std::vector<Event> events_;
   std::int64_t ticks_ = 0;
   int frames_60_ = 0;
+  // 3ee1c/3f2f0: [0x40] counts every loop; [0x44] goes back to 0 on each press and on
+  // confirming. Both are drawn as they were before the loop moves them on.
   int t_ = 0;
-  int confirm_t_ = 0;
+  int press_t_ = 0;
+  int shown_t_ = 0;
+  int shown_press_t_ = 0;
+  bool leave_next_ = false;
   bool confirming_ = false;
   int previous_ = 8;
   int selected_ = 9;

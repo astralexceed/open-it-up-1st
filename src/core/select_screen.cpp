@@ -59,7 +59,10 @@ void SelectScreen::enter_mode() {
   selected_ = kNoSelection;
   confirming_ = false;
   t_ = 0;
-  confirm_t_ = 0;
+  press_t_ = 0;
+  shown_t_ = 0;
+  shown_press_t_ = 0;
+  leave_next_ = false;
   timer_start_ = frames_60_;
   track_ = kModeMusicTrack;
   events_.push_back(Event::kPlayModeMusic);
@@ -79,7 +82,10 @@ void SelectScreen::enter_music() {
   selected_ = kNoSelection;
   confirming_ = false;
   t_ = 0;
-  confirm_t_ = 0;
+  press_t_ = 0;
+  shown_t_ = 0;
+  shown_press_t_ = 0;
+  leave_next_ = false;
   timer_start_ = frames_60_;
   track_ = kSelectMusicTrack;
   events_.push_back(Event::kPlaySelectMusic);
@@ -113,6 +119,20 @@ void SelectScreen::step() {
 }
 
 void SelectScreen::run_loop() {
+  // The screen left after drawing its last frame: the mode screen goes on to the music
+  // screen, which runs from this loop on; the music screen ends the selection.
+  if (leave_next_) {
+    leave_next_ = false;
+    if (phase_ == Phase::kMode) {
+      enter_music();
+    } else if (phase_ == Phase::kMusic) {
+      phase_ = Phase::kWaitTitle;
+      selected_song_ = selected_;
+      events_.push_back(Event::kStopMusic);
+      events_.push_back(Event::kNeedTitle);
+      return;
+    }
+  }
   if (phase_ != Phase::kMode && phase_ != Phase::kMusic) return;
   update_join();
   update_codes();
@@ -122,17 +142,14 @@ void SelectScreen::run_loop() {
     update_music();
   }
   pressed_ = {};
+  // The drawing reads both counters, then adds one to each.
+  shown_t_ = t_;
+  shown_press_t_ = press_t_;
   ++t_;
-  if (confirming_) ++confirm_t_;
-
-  if (confirming_ && phase_ == Phase::kMode && confirm_t_ > 30) {
-    enter_music();
-  } else if (confirming_ && phase_ == Phase::kMusic && confirm_t_ > 30) {
-    phase_ = Phase::kWaitTitle;
-    selected_song_ = selected_;
-    events_.push_back(Event::kStopMusic);
-    events_.push_back(Event::kNeedTitle);
-  }
+  ++press_t_;
+  // 3ee1c leaves once it has drawn [0x44] = 31; 3f2f0 once it has drawn 30 (at 0x78).
+  if (confirming_ && phase_ == Phase::kMode && shown_press_t_ > 30) leave_next_ = true;
+  if (confirming_ && phase_ == Phase::kMusic && shown_press_t_ >= 30) leave_next_ = true;
 }
 
 void SelectScreen::update_join() {
@@ -148,13 +165,17 @@ void SelectScreen::update_join() {
 }
 
 void SelectScreen::join_pressing_players() {
-  if (!(session_.players & 1) && pressed(kPanelCenter) && coins_.consume()) {
+  // 403d4: the credit is checked once for both players; the press joins (sound 8,
+  // channel 1) and then charges, without looking at the answer.
+  if (!(session_.players & 1) && pressed(kPanelCenter)) {
+    sounds_.play(sfx::kStart, 1);
     session_.players |= 1;
-    sounds_.play(sfx::kStart, 1);
+    coins_.consume();
   }
-  if (!(session_.players & 2) && pressed(kPanelCenter + kPanelsPerPad) && coins_.consume()) {
-    session_.players |= 2;
+  if (!(session_.players & 2) && pressed(kPanelCenter + kPanelsPerPad)) {
     sounds_.play(sfx::kStart, 1);
+    session_.players |= 2;
+    coins_.consume();
   }
 }
 
@@ -204,6 +225,7 @@ void SelectScreen::update_mode() {
       if (pressed(base + panel)) {
         previous_ = selected_;
         selected_ = mode;
+        press_t_ = 0;
         sounds_.play(sfx::kMove, 2);
       }
     };
@@ -221,15 +243,17 @@ void SelectScreen::update_mode() {
     session_.mode = selected_;
     confirming_ = true;
     sounds_.play(sfx::kConfirm, 3);
-    confirm_t_ = 0;
+    press_t_ = 0;
   }
 }
 
 void SelectScreen::choose_song(int slot) {
+  // 3e8b0: only a corner with a song.
   const auto index = static_cast<std::size_t>(slot);
-  if (index >= songs_.size()) return;
+  if (index >= songs_.size() || songs_[index].cd_id == 0) return;
   previous_ = selected_;
   selected_ = slot;
+  press_t_ = 0;
   sounds_.play(sfx::kMove, 2);
   if (previous_ != selected_) {
     // A choice of the port, not of the machine: the grade's applause does not
@@ -260,7 +284,7 @@ void SelectScreen::update_music() {
     if (session_.mode == kModeEvent && selected_ >= 2) session_.mode = kModeNonstop;
     confirming_ = true;
     sounds_.play(sfx::kConfirm, 3);
-    confirm_t_ = 0;
+    press_t_ = 0;
   }
 }
 
@@ -304,71 +328,75 @@ void SelectScreen::draw_icons(DrawList& out) const {
 }
 
 void SelectScreen::draw_mode(DrawList& out) const {
-  const float fade = confirming_ ? static_cast<float>(30 - confirm_t_) * kConfirmFade : 1.0f;
-  mode_.draw(out, static_cast<float>(t_ % 0x2d0 + 0x79), fade);
+  const int t = shown_t_;
+  const int pt = shown_press_t_;
+  const float fade = confirming_ ? static_cast<float>(30 - pt) * kConfirmFade : 1.0f;
+  mode_.draw(out, static_cast<float>(t % 0x2d0 + 0x79), fade);
 
   for (int slot : slots_) {
     if (slot == selected_) {
-      mode_.draw_layer(out, slot + 0x11, static_cast<float>(confirm_t_ % 0x1e + 0x619), 1.0f);
+      mode_.draw_layer(out, slot + 0x11, static_cast<float>(pt % 0x1e + 0x619), 1.0f);
       break;
     }
   }
 
-  const auto fx = static_cast<float>(t_ % 0x2d0 + 0x619);
+  const auto fx = static_cast<float>(t % 0x2d0 + 0x619);
   if (!confirming_) {
     for (int layer : {10, 11, 12, 13}) mode_.draw_layer(out, layer, fx, 1.0f);
     for (int layer : {0x20, 0x21, 0x22}) mode_.draw_layer(out, layer, 0x619, 1.0f);
-    const auto blink = static_cast<float>(t_ % 0x3c + 0x619);
+    const auto blink = static_cast<float>(pt % 0x3c + 0x619);
     for (int slot : slots_) {
       mode_.draw_layer(out, slot + 0x18, slot == selected_ ? blink : 0x619, 1.0f);
     }
     draw_time(out);
-    mode_.draw_layer(out, 0x1f, static_cast<float>(t_ % 0x1e + 0x619), 1.0f);
+    mode_.draw_layer(out, 0x1f, static_cast<float>(t % 0x1e + 0x619), 1.0f);
     mode_.draw_layer(out, 0x24, 0x619, 1.0f);
     const bool valid = selected_ >= 0 && selected_ <= 4;
-    mode_.draw_layer(out, valid ? 0x26 : 0x25, valid ? 0x619 : static_cast<float>(t_ % 0x1e + 0x619), 1.0f);
+    mode_.draw_layer(out, valid ? 0x26 : 0x25, static_cast<float>(t % 0x1e + 0x619), 1.0f);
     draw_icons(out);
     const int p = session_.players;
-    hud_.draw(out, coins_, CreditHud::Screen::kSelect, (p & 1) != 0, (p & 2) != 0, false, t_ * 2);
+    hud_.draw(out, coins_, CreditHud::Screen::kSelect, (p & 1) != 0, (p & 2) != 0, false, t * 2);
   } else {
     for (int slot : slots_) {
       if (slot == selected_) continue;
       for (int layer : {10, 11, 12, 13}) mode_.draw_layer(out, layer, fx, fade);
       mode_.draw_layer(out, slot + 0x18, 0x637, fade);
     }
-    if (selected_ >= 0) mode_.draw_layer(out, selected_ + 0x18, static_cast<float>(confirm_t_ + 0x709), 1.0f);
+    if (selected_ >= 0) mode_.draw_layer(out, selected_ + 0x18, static_cast<float>(pt + 0x709), 1.0f);
   }
 }
 
 void SelectScreen::draw_music(DrawList& out) const {
   const int mode = session_.mode;
-  music_.draw(out, static_cast<float>(t_ % 600 + 0x78), 1.0f);
+  const int t = shown_t_;
+  const int pt = shown_press_t_;
+  music_.draw(out, static_cast<float>(t % 600 + 0x78), 1.0f);
   music_.draw_layer(out, mode == kModeEvent ? 4 : mode + 4, 0x4b1, 1.0f);
   // In EVENT this lands on a layer with nothing to show yet, so that screen has no title.
-  music_.draw_layer(out, mode + 0xd, static_cast<float>(t_ % 600 + 0x4b1), 1.0f);
+  music_.draw_layer(out, mode + 0xd, static_cast<float>(t % 600 + 0x4b1), 1.0f);
 
   if (confirming_) {
     if (selected_ >= 0 && selected_ < static_cast<int>(songs_.size())) {
-      const float time = confirm_t_ > 0x1d ? 0x78 : static_cast<float>(confirm_t_ + 0x5a);
+      const float time = pt >= 0x1e ? 0x78 : static_cast<float>(pt + 0x5a);
       cds_.draw_layer(out, songs_[static_cast<std::size_t>(selected_)].cd_id, time, 1.0f, 257.0f, 188.0f);
     }
     return;
   }
 
-  music_.draw(out, static_cast<float>(t_ % 600 + 0xe11), 1.0f);
+  music_.draw(out, static_cast<float>(t % 600 + 0xe11), 1.0f);
   music_.draw(out, 0x12c1, 1.0f);
   for (std::size_t i = 0; i < songs_.size() && i < 4; ++i) {
-    const float time = static_cast<int>(i) == selected_ ? static_cast<float>(t_ % 0x3c) : 1.0f;
+    const float time = static_cast<int>(i) == selected_ ? static_cast<float>(pt % 0x3c) : 1.0f;
     cds_.draw_layer(out, songs_[i].cd_id, time, 1.0f, kCdPos[i * 2], kCdPos[i * 2 + 1]);
   }
   draw_time(out);
-  music_.draw(out, static_cast<float>(t_ % 600 + 0x961), 1.0f);
+  music_.draw(out, static_cast<float>(t % 600 + 0x961), 1.0f);
 
   if (mode != kModeBattle) {
     // One dot per level around each CD; the selected CD's ring breathes.
-    const int phase = t_ % 60;
+    const int phase = pt % 60;
     const float ring = 100.0f - static_cast<float>(phase < 30 ? phase : 60 - phase) * 0.5f;
-    const auto dot_time = static_cast<float>(t_ % 0x1e + 0x3c1);
+    const auto dot_time = static_cast<float>(pt % 0x1e + 0x3c1);
     for (std::size_t i = 0; i < songs_.size() && i < 4; ++i) {
       const float radius = static_cast<int>(i) == selected_ ? ring : 100.0f;
       for (int level = 0; level < songs_[i].level; ++level) {
@@ -382,12 +410,12 @@ void SelectScreen::draw_music(DrawList& out) const {
   }
 
   music_.draw_layer(out, 0x24, 0x871, 1.0f);
-  music_.draw(out, static_cast<float>(t_ % 0x1e + 0x745), 1.0f);
+  music_.draw(out, static_cast<float>(pt % 0x1e + 0x745), 1.0f);
   const bool valid = selected_ >= 0 && selected_ <= 3;
-  music_.draw_layer(out, valid ? 0x25 : 0x26, static_cast<float>(t_ % 0x3c + 0x871), 1.0f);
+  music_.draw_layer(out, valid ? 0x25 : 0x26, static_cast<float>(t % 0x3c + 0x871), 1.0f);
   draw_icons(out);
   const int p = session_.players;
-  hud_.draw(out, coins_, CreditHud::Screen::kSelect, (p & 1) != 0, (p & 2) != 0, mode == kModeDouble, t_ * 2);
+  hud_.draw(out, coins_, CreditHud::Screen::kSelect, (p & 1) != 0, (p & 2) != 0, mode == kModeDouble, t * 2);
 }
 
 void SelectScreen::draw(DrawList& out) const {

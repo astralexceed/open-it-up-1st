@@ -104,6 +104,7 @@ void AttractLoop::run_intro() {
 void AttractLoop::enter_title() {
   phase_ = Phase::kTitle;
   title_time_ = kTitleFirst;
+  shown_title_time_ = title_time_;
   title_fade_ = 1.0f;
   title_brightness_ = 1.0f;
   title_fading_ = false;
@@ -154,6 +155,8 @@ void AttractLoop::run_title() {
   }
   pressed_ = {};
 
+  // 3d544 draws start.bga at the clip time it has, then adds one.
+  shown_title_time_ = title_time_;
   ++title_time_;
   if (title_time_ > kTitleWrap) title_time_ = kTitleFirst;
 
@@ -204,7 +207,7 @@ void AttractLoop::draw(DrawList& out) const {
       break;
     }
     case Phase::kTitle:
-      start_.draw(out, static_cast<float>(title_time_), title_brightness_);
+      start_.draw(out, static_cast<float>(shown_title_time_), title_brightness_);
       hud_.draw(out, coins_, CreditHud::Screen::kTitle, joined_[0], joined_[1], false, frame_count_);
       break;
     default:
